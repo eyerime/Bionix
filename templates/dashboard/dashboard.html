@@ -56,6 +56,19 @@
 
 <section class="card">
   <h2>Your library</h2>
+  {% if total_documents %}
+    <form method="get" action="{% url 'dashboard:home' %}" class="library-tools">
+      <input class="input" type="search" name="q" value="{{ query }}" placeholder="Search by title" aria-label="Search by title">
+      <select class="input" name="sort" aria-label="Sort documents">
+        {% for key, label in sort_options %}
+          <option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+      {% if query or sort != 'newest' %}<a href="{% url 'dashboard:home' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+    </form>
+    <p class="muted small">Showing {{ shown_count }} of {{ total_documents }} document{{ total_documents|pluralize }}{% if query %} matching &ldquo;{{ query }}&rdquo;{% endif %}.</p>
+  {% endif %}
   {% if documents %}
     <div class="table-wrap">
       <table class="table">
@@ -87,6 +100,11 @@
         {% endfor %}
         </tbody>
       </table>
+    </div>
+  {% elif total_documents %}
+    <div class="empty">
+      <p>No documents match &ldquo;{{ query }}&rdquo;.</p>
+      <a href="{% url 'dashboard:home' %}" class="btn btn-ghost btn-sm">Clear search</a>
     </div>
   {% else %}
     <div class="empty">

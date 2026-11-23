@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import Sum
+from django.db.models.functions import Lower
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -27,6 +28,13 @@ FONT_SIZES = tuple(k for k, _ in FONT_SIZE_CHOICES)
 COMPLETE_AT = 98.0     # % scrolled at which a document counts as finished
 MAX_WPM = 1200         # ignore absurd speeds caused by fast scrolling
 MIN_WPM_SECONDS = 10   # sessions shorter than this don't produce a speed
+SORT_OPTIONS = {   # key -> (label shown in the dropdown, ordering)
+    'newest': ('Newest first', ('-uploaded_at',)),
+    'oldest': ('Oldest first', ('uploaded_at',)),
+    'title': ('Title A-Z', (Lower('title'),)),
+    'words': ('Most words', ('-word_count',)),
+    'progress': ('Most progress', ('-progress__progress_percent',)),
+}
 MIN_GOAL = 50          # smallest / largest daily goal (words) a user may set
 MAX_GOAL = 50000
 
@@ -53,16 +61,29 @@ def _goal_context(user):
 def home(request):
     """Dashboard: reading stats cards + the user's document library."""
     stats, _ = UserStats.objects.get_or_create(user=request.user)
-    documents = (Document.objects.filter(user=request.user)
-                 .select_related('progress').order_by('-uploaded_at'))
+    all_documents = Document.objects.filter(user=request.user)
+
+    query = request.GET.get('q', '').strip()
+    sort = request.GET.get('sort', 'newest')
+    if sort not in SORT_OPTIONS:
+        sort = 'newest'
+    documents = all_documents.select_related('progress')
+    if query:
+        documents = documents.filter(title__icontains=query)
+    documents = documents.order_by(*SORT_OPTIONS[sort][1], '-uploaded_at')
+
     completed = ReadingProgress.objects.filter(
         document__user=request.user, status='completed').count()
 
     context = {
         'stats': stats,
         'documents': documents,
-        'total_documents': documents.count(),
+        'total_documents': all_documents.count(),
         'completed_documents': completed,
+        'query': query,
+        'sort': sort,
+        'sort_options': [(key, label) for key, (label, _) in SORT_OPTIONS.items()],
+        'shown_count': documents.count(),
     }
     context.update(_goal_context(request.user))
     return render(request, 'dashboard/dashboard.html', context)

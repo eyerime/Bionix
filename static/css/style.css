@@ -110,3 +110,8 @@ h2 { font-size: 1.15rem; margin: 0 0 1rem; }
 .goal-form { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }
 .goal-form .input { width: 130px; padding: .4rem .6rem; }
 .pill-success { color: var(--success); border-color: var(--success); }
+
+/* library search and sort */
+.library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+.library-tools input[type=search] { flex: 1; min-width: 180px; width: auto; padding: .45rem .7rem; }
+.library-tools select { width: auto; padding: .45rem .7rem; }
