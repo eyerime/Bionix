@@ -27,6 +27,26 @@ FONT_SIZES = tuple(k for k, _ in FONT_SIZE_CHOICES)
 COMPLETE_AT = 98.0     # % scrolled at which a document counts as finished
 MAX_WPM = 1200         # ignore absurd speeds caused by fast scrolling
 MIN_WPM_SECONDS = 10   # sessions shorter than this don't produce a speed
+MIN_GOAL = 50          # smallest / largest daily goal (words) a user may set
+MAX_GOAL = 50000
+
+
+def _goal_context(user):
+    """Today's progress towards the user's daily reading goal."""
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    words = (ReadingSession.objects
+             .filter(user=user, started_at__date=timezone.localdate())
+             .aggregate(total=Sum('words_read'))['total'] or 0)
+    goal = profile.daily_goal_words or 1
+    return {
+        'goal': goal,
+        'words_today': words,
+        'goal_percent': min(100, int(words * 100 / goal)),
+        'goal_met': words >= goal,
+        'goal_remaining': max(0, goal - words),
+        'min_goal': MIN_GOAL,
+        'max_goal': MAX_GOAL,
+    }
 
 
 @login_required
@@ -38,12 +58,32 @@ def home(request):
     completed = ReadingProgress.objects.filter(
         document__user=request.user, status='completed').count()
 
-    return render(request, 'dashboard/dashboard.html', {
+    context = {
         'stats': stats,
         'documents': documents,
         'total_documents': documents.count(),
         'completed_documents': completed,
-    })
+    }
+    context.update(_goal_context(request.user))
+    return render(request, 'dashboard/dashboard.html', context)
+
+
+@login_required
+@require_POST
+def set_goal(request):
+    """Save the user's daily reading goal (in words)."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    try:
+        goal = int(request.POST.get('daily_goal_words', ''))
+    except ValueError:
+        goal = None
+    if goal is None or not MIN_GOAL <= goal <= MAX_GOAL:
+        messages.error(request, f'Enter a daily goal between {MIN_GOAL:,} and {MAX_GOAL:,} words.')
+    else:
+        profile.daily_goal_words = goal
+        profile.save(update_fields=['daily_goal_words', 'updated_at'])
+        messages.success(request, f'Daily goal set to {goal:,} words.')
+    return redirect('dashboard:home')
 
 
 @login_required

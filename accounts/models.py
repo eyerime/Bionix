@@ -32,6 +32,7 @@ class UserProfile(models.Model):
     theme_preference = models.CharField(max_length=20, default='dark')
     fixation_intensity = models.DecimalField(max_digits=3, decimal_places=2, default=0.50)
     font_size_pref = models.CharField(max_length=10, default='md')
+    daily_goal_words = models.IntegerField(default=500)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

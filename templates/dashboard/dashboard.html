@@ -32,6 +32,28 @@
   </div>
 </section>
 
+<section class="card goal">
+  <div class="goal-head">
+    <h2>Daily reading goal</h2>
+    {% if goal_met %}<span class="pill pill-success">Goal reached</span>{% endif %}
+  </div>
+  <div class="progress progress-lg" title="{{ goal_percent }}%">
+    <div class="progress-bar" style="width: {{ goal_percent }}%"></div>
+  </div>
+  <p class="goal-text">
+    <strong>{{ words_today }}</strong> / {{ goal }} words today &middot; {{ goal_percent }}%
+    {% if not goal_met %}<span class="muted">&middot; {{ goal_remaining }} to go</span>{% endif %}
+  </p>
+  <p class="muted small">{% if stats.current_streak_days %}Read for at least 30 seconds today to keep your {{ stats.current_streak_days }}-day streak going.{% else %}Read for at least 30 seconds today to start a streak.{% endif %}</p>
+  <form method="post" action="{% url 'dashboard:set_goal' %}" class="goal-form">
+    {% csrf_token %}
+    <label for="daily_goal_words" class="muted small">Words per day</label>
+    <input id="daily_goal_words" class="input" type="number" name="daily_goal_words"
+           value="{{ goal }}" min="{{ min_goal }}" max="{{ max_goal }}" step="50" required>
+    <button type="submit" class="btn btn-ghost btn-sm">Save goal</button>
+  </form>
+</section>
+
 <section class="card">
   <h2>Your library</h2>
   {% if documents %}
