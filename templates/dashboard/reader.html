@@ -1,18 +1,39 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ doc.title }} · BionixReader{% endblock %}
+{% block body_class %}reading{% endblock %}
 {% block content %}
 <div class="read-progress" aria-hidden="true"><div id="read-bar"></div></div>
 
-<div class="page-head">
-  <div>
-    <h1>{{ doc.title }}</h1>
-    <p class="muted small">{{ doc.word_count }} words · <span id="read-percent">0</span>% read</p>
+<div class="reader-bar" id="reader-bar">
+  <a href="{% url 'dashboard:home' %}" class="reader-bar-back">&larr; <span>Back to dashboard</span></a>
+  <div class="reader-bar-mid">
+    <span class="reader-bar-title">{{ doc.title }}</span>
+    <span class="reader-bar-pages" id="page-indicator"></span>
   </div>
-  <a href="{% url 'dashboard:home' %}" class="btn btn-ghost btn-sm">&larr; Back to dashboard</a>
+  <div class="reader-bar-tools">
+    <button type="button" class="reader-bar-hl" id="hl-toggle" aria-expanded="false"
+            aria-controls="hl-panel" title="Your highlights">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+      <span class="hl-label">Highlights</span><span class="hl-count" id="hl-count" hidden>0</span>
+    </button>
+    <button type="button" class="reader-bar-aa" id="settings-toggle" aria-expanded="false"
+            aria-controls="settings-form" title="Reading settings"><span>A</span><small>a</small></button>
+  </div>
 </div>
 
-<form method="post" action="{% url 'dashboard:reader_settings' doc.pk %}" class="card reader-controls" id="settings-form">
+<aside class="hl-panel" id="hl-panel" aria-label="Your highlights">
+  <h2>Your highlights</h2>
+  <ul class="hl-list" id="hl-list"></ul>
+  <p class="hl-empty" id="hl-empty">Nothing yet. Select any text to highlight it. Click a highlight to add a note.</p>
+</aside>
+<div class="hl-pop" id="hl-pop" hidden></div>
+<div class="hl-toast" id="hl-toast" role="status" hidden></div>
+
+<form method="post" action="{% url 'dashboard:reader_settings' doc.pk %}" class="reader-panel" id="settings-form">
   {% csrf_token %}
+  <h2>Reading settings</h2>
   <input type="hidden" name="percent" id="settings-percent" value="">
   <div class="control">
     <label for="theme">Theme</label>
@@ -31,16 +52,34 @@
     </select>
   </div>
   <div class="control grow">
-    <label for="fixation_intensity">Bold intensity: <strong id="intensity-label">{{ intensity|stringformat:".2f" }}</strong></label>
+    <label for="fixation_intensity">Bold intensity <strong id="intensity-label">{{ intensity|stringformat:".2f" }}</strong></label>
     <input type="range" name="fixation_intensity" id="fixation_intensity"
            min="0.1" max="0.9" step="0.05" value="{{ intensity|stringformat:'.2f' }}">
   </div>
   <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+  <p class="field-help">Your place in the text is saved when you apply.</p>
 </form>
 
-<article class="card reader-text font-{{ profile.font_size_pref }}" id="reader-text">
-  {{ content }}
-</article>
+<div class="rd-shell" id="hl-root" data-url="{% url 'dashboard:highlight_create' doc.pk %}" data-csrf="{{ csrf_token }}">
+  <div class="rd-page font-{{ profile.font_size_pref }}">
+    <header class="rd-title">
+      <span class="rd-kicker">{{ doc.file_type|upper }}</span>
+      <h1>{{ doc.title }}</h1>
+      <p class="rd-meta">{{ doc.word_count }} words &middot; <b id="read-percent">0</b>% read</p>
+      <div class="ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+    </header>
+
+    <article class="reader-text font-{{ profile.font_size_pref }}" id="reader-text">
+      {{ content }}
+    </article>
+
+    <footer class="rd-end" aria-hidden="true">
+      <div class="ornament"><span></span><i></i><span></span></div>
+    </footer>
+  </div>
+</div>
+
+{{ highlights|json_script:"highlights-data" }}
 
 <script>
 (function () {
@@ -95,3 +134,6 @@
 })();
 </script>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/reader-ui.js' %}"></script>
+<script src="{% static 'js/highlights.js' %}"></script>{% endblock %}

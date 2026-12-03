@@ -1,0 +1,5 @@
+Django>=6.1,<6.2
+psycopg2-binary
+python-dotenv
+pypdf
+python-docx

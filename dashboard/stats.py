@@ -61,3 +61,55 @@ def recalculate_stats(user):
     stats.last_calculated_at = timezone.now()
     stats.save()
     return stats
+
+
+# ---------------------------------------------------------------- charts --
+
+CHART_DAYS = 14        # days shown in the "words per day" chart
+CHART_SESSIONS = 20    # sessions shown in the "reading speed" chart
+
+
+def chart_data(user):
+    """Context for the dashboard charts: words read per day and speed over time."""
+    today = timezone.localdate()
+    first_day = today - timedelta(days=CHART_DAYS - 1)
+
+    # Words per day (last 14 days, empty days count as 0).
+    per_day = {first_day + timedelta(days=i): 0 for i in range(CHART_DAYS)}
+    recent = ReadingSession.objects.filter(
+        user=user, started_at__date__gte=first_day).values_list('started_at', 'words_read')
+    for started_at, words in recent:
+        day = timezone.localtime(started_at).date()
+        if day in per_day:
+            per_day[day] += words
+    peak = max(per_day.values()) or 1
+    daily_bars = [{
+        'label': f'{day:%b} {day.day}',
+        'short': str(day.day),
+        'words': words,
+        'height': round(words * 100 / peak) if words else 0,
+        'is_today': day == today,
+    } for day, words in per_day.items()]
+
+    # Reading speed per session (most recent 20 with a valid speed), oldest first.
+    sessions = list(ReadingSession.objects
+                    .filter(user=user, reading_speed_wpm__gt=0)
+                    .order_by('-started_at')[:CHART_SESSIONS])[::-1]
+    width, height, pad = 300, 100, 10
+    top = max((s.reading_speed_wpm for s in sessions), default=1)
+    dots = []
+    for i, s in enumerate(sessions):
+        x = width / 2 if len(sessions) == 1 else pad + i * (width - 2 * pad) / (len(sessions) - 1)
+        y = (height - pad) - s.reading_speed_wpm / top * (height - 2 * pad)
+        dots.append({
+            'x': round(x, 1), 'y': round(y, 1), 'wpm': s.reading_speed_wpm,
+            'label': (lambda d: f'{d:%b} {d.day}')(timezone.localtime(s.started_at)),
+        })
+    return {
+        'daily_bars': daily_bars,
+        'has_daily': any(b['words'] for b in daily_bars),
+        'speed_dots': dots,
+        'speed_points': ' '.join(f"{d['x']},{d['y']}" for d in dots),
+        'has_speed': bool(dots),
+        'speed_top': top if dots else 0,
+    }

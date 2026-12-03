@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Document, ReadingProgress, ReadingSession
+from .models import Document, Highlight, ReadingProgress, ReadingSession
 
 
 @admin.register(Document)
@@ -16,3 +16,8 @@ class ReadingSessionAdmin(admin.ModelAdmin):
 @admin.register(ReadingProgress)
 class ReadingProgressAdmin(admin.ModelAdmin):
     list_display = ('document', 'progress_percent', 'status', 'last_read_at')
+
+
+@admin.register(Highlight)
+class HighlightAdmin(admin.ModelAdmin):
+    list_display = ('highlight_id', 'user', 'document', 'color', 'created_at')

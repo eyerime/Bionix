@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Settings · BionixReader{% endblock %}
+{% block content %}
+<div class="page-head narrow">
+  <div>
+    <span class="eyebrow">Account</span>
+    <h1><em>Settings</em></h1>
+    <p class="muted">Signed in as <strong>{{ user.username }}</strong></p>
+  </div>
+</div>
+
+<div class="narrow">
+  <section class="card">
+    <h2>Account</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="account">
+      {% for field in account_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="row">
+        <button type="submit" class="btn btn-primary btn-sm">Save email</button>
+        <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Reading preferences</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="preferences">
+      {% for field in prefs_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary btn-sm">Save preferences</button>
+    </form>
+  </section>
+
+  <section class="card card-danger">
+    <h2>Delete account</h2>
+    <p class="muted">This permanently removes your account, your {{ document_count }} document{{ document_count|pluralize }} and all reading history. It can&rsquo;t be undone.</p>
+    <form method="post" action="{% url 'accounts:delete_account' %}"
+          onsubmit="return confirm('Delete your account permanently?');">
+      {% csrf_token %}
+      <div class="field">
+        <label for="delete-password">Confirm with your password</label>
+        <input id="delete-password" class="input" type="password" name="password" required placeholder="Password">
+      </div>
+      <button type="submit" class="btn btn-danger btn-sm">Delete my account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

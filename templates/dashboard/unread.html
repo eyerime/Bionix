@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Unread documents · BionixReader{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Library</span>
+    <h1>Unread <em>documents</em></h1>
+    <p class="muted">Documents you have uploaded but never opened.</p>
+  </div>
+  <a href="{% url 'dashboard:home' %}" class="btn btn-ghost btn-sm">&larr; Back to dashboard</a>
+</div>
+<section class="card">
+  {% if documents %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>ID</th><th>Title</th><th>Words</th><th>Uploaded</th></tr></thead>
+        <tbody>
+        {% for doc in documents %}
+          <tr>
+            <td>{{ doc.document_id }}</td>
+            <td class="strong"><a href="{% url 'dashboard:reader' doc.pk %}">{{ doc.title }}</a></td>
+            <td>{{ doc.word_count }}</td>
+            <td class="muted">{{ doc.uploaded_at|date:"M j, Y g:i A" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><p>You have opened every document.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

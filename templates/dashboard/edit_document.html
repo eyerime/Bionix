@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Rename · BionixReader{% endblock %}
+{% block content %}
+<section class="card auth-card">
+  <span class="eyebrow">Library</span>
+  <h1>Rename <em>document</em></h1>
+  <p class="muted">{{ doc.file_type|upper }} &middot; {{ doc.word_count }} words</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="row">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="{% url 'dashboard:home' %}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

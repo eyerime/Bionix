@@ -6,6 +6,7 @@ ERD entity        -> Django model / table
 DOCUMENTS         -> Document         (documents)
 READING_SESSIONS  -> ReadingSession   (reading_sessions)
 READING_PROGRESS  -> ReadingProgress  (reading_progress)
+HIGHLIGHTS        -> Highlight        (highlights)
 
 Relationships
 ---------------------------------------------------------------
@@ -13,6 +14,8 @@ USERS     1 - M DOCUMENTS          (ForeignKey)
 USERS     1 - M READING_SESSIONS   (ForeignKey)
 DOCUMENTS 1 - M READING_SESSIONS   (ForeignKey)
 DOCUMENTS 1 - 1 READING_PROGRESS   (OneToOneField, unique FK)
+USERS     1 - M HIGHLIGHTS         (ForeignKey)
+DOCUMENTS 1 - M HIGHLIGHTS         (ForeignKey)
 
 (USER_PROFILES and USER_STATS live in accounts/models.py.)
 """
@@ -93,3 +96,45 @@ class ReadingProgress(models.Model):
 
     def __str__(self):
         return f'{self.document} - {self.progress_percent}%'
+
+
+class Highlight(models.Model):
+    """HIGHLIGHTS - a passage a user marked in a document (with an optional note).
+
+    USERS 1-M HIGHLIGHTS and DOCUMENTS 1-M HIGHLIGHTS.
+
+    start_offset / end_offset are character positions in the reader's plain text
+    (the text content of the article, ignoring the bold markup), so a highlight
+    stays put when the user changes the bold intensity. `text` keeps a copy of the
+    passage so it can be listed, and re-found if the offsets ever stop matching.
+    """
+
+    COLOR_CHOICES = (
+        ('yellow', 'Yellow'),
+        ('green', 'Green'),
+        ('pink', 'Pink'),
+        ('blue', 'Blue'),
+    )
+
+    highlight_id = models.AutoField(primary_key=True)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE,
+        db_column='user_id', related_name='highlights',
+    )
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE,
+        db_column='document_id', related_name='highlights',
+    )
+    start_offset = models.IntegerField()
+    end_offset = models.IntegerField()
+    text = models.TextField()
+    color = models.CharField(max_length=10, choices=COLOR_CHOICES, default='yellow')
+    note = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'highlights'
+        ordering = ['start_offset']
+
+    def __str__(self):
+        return f'Highlight {self.highlight_id}: {self.text[:40]}'
